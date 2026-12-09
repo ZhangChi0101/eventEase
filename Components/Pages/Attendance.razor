@@ -1,0 +1,70 @@
+@page "/events/{EventId:int}/attendance"
+@inject UserSessionService Session
+
+<PageTitle>Attendance · EventEase</PageTitle>
+
+@if (Event is null)
+{
+    <section class="empty-state">
+        <p class="eyebrow">Event unavailable</p>
+        <h1>We couldn't find that event</h1>
+        <a class="button button-primary" href="/">Browse events</a>
+    </section>
+}
+else
+{
+    <section class="attendance-page">
+        <p class="eyebrow">Attendance tracker</p>
+        <h1>@Event.Title</h1>
+        <p class="event-location">@Event.Date.ToString("MMMM d, yyyy") · @Event.Location</p>
+
+        <div class="attendance-summary">
+            <strong>@Attendees.Count</strong>
+            <span>registered</span>
+            <strong>@AttendingCount</strong>
+            <span>checked in</span>
+        </div>
+
+        @if (Attendees.Count == 0)
+        {
+            <div class="empty-state">
+                <h2>No registrations yet</h2>
+                <p>Attendees will appear here after they register.</p>
+                <a class="button button-primary" href="@($"/events/{Event.Id}/register")">Register for this event</a>
+            </div>
+        }
+        else
+        {
+            <div class="attendee-list">
+                @foreach (var attendee in Attendees)
+                {
+                    <article class="attendee-row" @key="attendee.Email">
+                        <div>
+                            <h2>@attendee.FullName</h2>
+                            <p>@attendee.Email</p>
+                        </div>
+                        <button class="button @(attendee.IsAttending ? "button-primary" : "button-quiet")"
+                                type="button"
+                                @onclick="() => ToggleAttendance(attendee)">
+                            @(attendee.IsAttending ? "Checked in" : "Mark attended")
+                        </button>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventModel? Event { get; set; }
+    private IReadOnlyList<RegistrationModel> Attendees => Session.GetRegistrations(EventId);
+    private int AttendingCount => Attendees.Count(attendee => attendee.IsAttending);
+
+    protected override void OnParametersSet() => Event = Session.GetEvent(EventId);
+
+    private void ToggleAttendance(RegistrationModel attendee) =>
+        Session.ToggleAttendance(attendee);
+}

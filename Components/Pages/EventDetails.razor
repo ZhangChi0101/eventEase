@@ -1,0 +1,36 @@
+@page "/events/{EventId:int}"
+@inject UserSessionService Session
+
+<PageTitle>@(Event?.Title ?? "Event not found") · EventEase</PageTitle>
+
+@if (Event is null)
+{
+    <section class="empty-state">
+        <p class="eyebrow">Event unavailable</p>
+        <h1>We couldn't find that event</h1>
+        <p>It may have been removed or the link may be incorrect.</p>
+        <a class="button button-primary" href="/">Browse events</a>
+    </section>
+}
+else
+{
+    <section class="detail-hero">
+        <p class="eyebrow">@Event.Date.ToString("MMMM d, yyyy")</p>
+        <h1>@Event.Title</h1>
+        <p class="event-location">@Event.Location</p>
+        <p class="detail-description">@Event.Description</p>
+        <div class="card-actions">
+            <a class="button button-primary" href="@($"/events/{Event.Id}/register")">Register for this event</a>
+            <a class="button button-quiet" href="@($"/events/{Event.Id}/attendance")">View attendance</a>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventModel? Event { get; set; }
+
+    protected override void OnParametersSet() => Event = Session.GetEvent(EventId);
+}

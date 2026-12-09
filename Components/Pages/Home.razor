@@ -1,0 +1,37 @@
+﻿@page "/"
+@inject UserSessionService Session
+
+<PageTitle>Discover events · EventEase</PageTitle>
+
+<section class="home-hero">
+    <div>
+        <p class="eyebrow">Make room for good things</p>
+        <h1>Find your next<br />favorite gathering.</h1>
+        <p>Local workshops, creative nights, and community moments worth showing up for.</p>
+    </div>
+    <div class="hero-mark" aria-hidden="true">E</div>
+</section>
+
+<section class="event-list-section">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">On the calendar</p>
+            <h2>Upcoming events</h2>
+        </div>
+        <span>@Events.Count events</span>
+    </div>
+    <div class="event-grid">
+        @foreach (var eventItem in Events)
+        {
+            <EventCard @bind-Event:get="eventItem"
+                       @bind-Event:set="updatedEvent => SaveEvent(updatedEvent)"
+                       @key="eventItem.Id" />
+        }
+    </div>
+</section>
+
+@code {
+    private IReadOnlyList<EventModel> Events => Session.GetEvents();
+
+    private void SaveEvent(EventModel updatedEvent) => Session.UpdateEvent(updatedEvent);
+}

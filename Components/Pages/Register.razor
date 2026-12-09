@@ -1,0 +1,78 @@
+@page "/events/{EventId:int}/register"
+@inject UserSessionService Session
+
+<PageTitle>Register · EventEase</PageTitle>
+
+@if (Event is null)
+{
+    <section class="empty-state">
+        <p class="eyebrow">Event unavailable</p>
+        <h1>We couldn't find that event</h1>
+        <a class="button button-primary" href="/">Browse events</a>
+    </section>
+}
+else
+{
+    <section class="form-panel">
+        <p class="eyebrow">Save your spot</p>
+        <h1>Register for @Event.Title</h1>
+        <p class="event-location">@Event.Date.ToString("MMMM d, yyyy") · @Event.Location</p>
+
+        @if (Registered)
+        {
+            <div class="notice notice-success" role="status">
+                You're registered. Your spot is saved for this session.
+            </div>
+            <a class="button button-primary" href="@($"/events/{Event.Id}/attendance")">View attendance</a>
+        }
+        else
+        {
+            @if (DuplicateRegistration)
+            {
+                <div class="notice notice-error" role="alert">
+                    That email is already registered for this event.
+                </div>
+            }
+
+            <EditForm Model="@Registration" OnValidSubmit="SubmitRegistration">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <label>
+                    Full name
+                    <InputText @bind-Value="Registration.FullName" autocomplete="name" />
+                    <ValidationMessage For="@(() => Registration.FullName)" />
+                </label>
+                <label>
+                    Email address
+                    <InputText @bind-Value="Registration.Email" type="email" autocomplete="email" />
+                    <ValidationMessage For="@(() => Registration.Email)" />
+                </label>
+                <button class="button button-primary" type="submit">Complete registration</button>
+            </EditForm>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventModel? Event { get; set; }
+    private RegistrationModel Registration { get; set; } = new();
+    private bool Registered { get; set; }
+    private bool DuplicateRegistration { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        Event = Session.GetEvent(EventId);
+        Registration = new RegistrationModel { EventId = EventId };
+        Registered = false;
+        DuplicateRegistration = false;
+    }
+
+    private void SubmitRegistration()
+    {
+        Registered = Session.Register(EventId, Registration);
+        DuplicateRegistration = !Registered;
+    }
+}

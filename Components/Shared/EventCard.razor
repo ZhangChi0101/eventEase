@@ -1,0 +1,84 @@
+@using eventEase.Models
+
+<article class="event-card">
+    @if (IsEditing)
+    {
+        <EditForm Model="@Draft" OnValidSubmit="SaveChanges">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <label>
+                Event title
+                <InputText @bind-Value="Draft.Title" />
+            </label>
+            <label>
+                Date
+                <InputDate @bind-Value="Draft.Date" />
+            </label>
+            <label>
+                Location
+                <InputText @bind-Value="Draft.Location" />
+            </label>
+            <label>
+                Description
+                <InputTextArea @bind-Value="Draft.Description" />
+            </label>
+            <div class="card-actions">
+                <button class="button button-primary" type="submit">Save changes</button>
+                <button class="button button-quiet" type="button" @onclick="CancelEdit">Cancel</button>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <div class="event-card-heading">
+            <div>
+                <p class="eyebrow">@Event.Date.ToString("MMMM d, yyyy")</p>
+                <h2>@Event.Title</h2>
+            </div>
+            <button class="button button-quiet" type="button" @onclick="StartEdit">Edit</button>
+        </div>
+        <p class="event-location">@Event.Location</p>
+        <p>@Event.Description</p>
+        <div class="card-actions">
+            <a class="button button-primary" href="@($"/events/{Event.Id}")">View event</a>
+            <a class="button button-quiet" href="@($"/events/{Event.Id}/register")">Register</a>
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventModel Event { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<EventModel> EventChanged { get; set; }
+
+    private EventModel Draft { get; set; } = new();
+    private bool IsEditing { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!IsEditing)
+        {
+            Draft = Event.Copy();
+        }
+    }
+
+    private void StartEdit()
+    {
+        Draft = Event.Copy();
+        IsEditing = true;
+    }
+
+    private async Task SaveChanges()
+    {
+        await EventChanged.InvokeAsync(Draft.Copy());
+        IsEditing = false;
+    }
+
+    private void CancelEdit()
+    {
+        Draft = Event.Copy();
+        IsEditing = false;
+    }
+}
